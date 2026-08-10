@@ -26,7 +26,8 @@ func NewRouter(db *sql.DB) *http.ServeMux {
 	return mux
 }
 
-// WithMiddlewares envuelve el mux raíz con Recover + Logging antes de servirlo.
+// WithMiddlewares envuelve el mux raíz con CORS + Recover + Logging antes de servirlo.
+// CORS va primero: debe responder el preflight OPTIONS antes que cualquier otra cosa.
 func WithMiddlewares(mux *http.ServeMux) http.Handler {
-	return Recover(Logging(mux))
+	return CORS(Recover(Logging(mux)))
 }

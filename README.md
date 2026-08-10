@@ -2,66 +2,32 @@
 
 ## Requisitos
 - Go 1.22+
-- Tu base de datos Postgres ya corriendo (docker-compose del proyecto `design-software-iam-db`, puerto 5433)
+- Tu base de datos Postgres ya corriendo (puerto 5433)
 
 ## Pasos para correrlo
-
-1. Copia el archivo de entorno y ajusta la contraseña si hace falta:
-   ```bash
-   cp .env.example .env
-   ```
-   Ojo: la contraseña de tu `.env.develop` tiene caracteres especiales (`$$`, `#`).
-   Si `DB_URL` falla al conectar, prueba con la contraseña URL-encoded:
-   `Dev%40D%24%24gn2026%23local`
-
-2. Descarga las dependencias:
-   ```bash
-   go mod download
-   ```
-
-3. Corre el servicio:
-   ```bash
-   go run ./cmd/server
-   ```
-   Deberías ver: `iam-api escuchando en :8080`
-
-4. Prueba que está vivo:
-   ```bash
-   curl http://localhost:8080/health
-   curl http://localhost:8080/health/ready
-   ```
-
-## Probar las 4 HU con curl
-
-```bash
-# HU-01: Login (necesitas un usuario real ya sembrado en identity.user)
-curl -X POST http://localhost:8080/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"TU_EMAIL","password":"TU_PASSWORD"}'
-
-# Guarda el access_token y el refresh_token de la respuesta anterior
-
-# HU-02: Refresh
-curl -X POST http://localhost:8080/api/v1/auth/refresh \
-  -H "Content-Type: application/json" \
-  -d '{"refresh_token":"PEGA_AQUI_EL_REFRESH_TOKEN"}'
-
-# HU-04: Me (requiere el access_token)
-curl http://localhost:8080/api/v1/auth/me \
-  -H "Authorization: Bearer PEGA_AQUI_EL_ACCESS_TOKEN"
-
-# HU-03: Logout
-curl -i -X POST http://localhost:8080/api/v1/auth/logout \
-  -H "Content-Type: application/json" \
-  -d '{"refresh_token":"PEGA_AQUI_EL_REFRESH_TOKEN"}'
+```powershell
+copy .env.example .env
+# edita .env con tu DB_URL real
+go mod tidy
+go run ./cmd/server
 ```
 
-## Si tu tabla `identity.user` está vacía
+## Configurar Gmail real (EMAIL_PROVIDER=smtp)
+Ver la explicación completa en el mensaje del chat. Resumen:
+1. Activa verificación en 2 pasos en tu cuenta de Gmail.
+2. Genera una "contraseña de aplicación" en https://myaccount.google.com/apppasswords
+3. En tu `.env`:
+   ```
+   EMAIL_PROVIDER=smtp
+   SMTP_USER=tu_correo@gmail.com
+   SMTP_PASSWORD=la-contraseña-de-16-caracteres-sin-espacios
+   SMTP_FROM=tu_correo@gmail.com
+   ```
+4. Reinicia el backend y prueba `POST /auth/password-reset/request`.
 
-El login necesita al menos un usuario con `password_hash` en formato bcrypt.
-Puedes generar uno rápido en Go (o pídeme un pequeño script `seed` y te lo hago).
+Si dejas `EMAIL_PROVIDER=console` (por defecto), el link de reset se imprime
+en la consola del servidor — perfecto para probar sin depender de Gmail.
 
-## Estructura
-Ver el documento `HU-iam-auth.md` que te compartí antes: ahí está el mapeo
-completo de qué archivo pertenece a qué historia de usuario y el flujo de
-ejecución de cada endpoint.
+## Estructura y trazabilidad por HU
+Ver `HU-iam-auth.md` para el detalle de qué archivo pertenece a cada historia
+de usuario y el flujo de ejecución completo de cada endpoint.

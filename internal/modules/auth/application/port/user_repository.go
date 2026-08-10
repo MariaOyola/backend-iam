@@ -19,4 +19,7 @@ type UserRepository interface {
 
 	// RegisterSuccessfulLogin resetea intentos/bloqueo y marca last_login_at.
 	RegisterSuccessfulLogin(ctx context.Context, userID string, loginAt time.Time) error
+
+	// UpdatePassword sobreescribe el password_hash (usado por password-reset/confirm).
+	UpdatePassword(ctx context.Context, userID, newPasswordHash string) error
 }

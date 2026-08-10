@@ -67,3 +67,12 @@ func (r *UserRepository) RegisterSuccessfulLogin(ctx context.Context, userID str
 	`, userID, loginAt)
 	return err
 }
+
+func (r *UserRepository) UpdatePassword(ctx context.Context, userID, newPasswordHash string) error {
+	_, err := r.db.ExecContext(ctx, `
+		UPDATE identity."user"
+		SET password_hash = $2, updated_at = now()
+		WHERE id = $1
+	`, userID, newPasswordHash)
+	return err
+}

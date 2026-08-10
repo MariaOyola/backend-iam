@@ -14,7 +14,7 @@ import (
 // Si prefieres commitear rama por rama, agrega las líneas en este orden:
 //
 //	HU-01 -> login | HU-02 -> refresh | HU-03 -> logout | HU-04 -> me
-func RegisterRoutes(mux *http.ServeMux, h *Handler, issuer *security.TokenIssuer) {
+func RegisterRoutes(mux *http.ServeMux, h *Handler, pr *PasswordResetHandler, issuer *security.TokenIssuer) {
 	mux.HandleFunc("POST /api/v1/auth/login", h.Login) // HU-01
 
 	mux.HandleFunc("POST /api/v1/auth/refresh", h.Refresh) // HU-02
@@ -23,4 +23,7 @@ func RegisterRoutes(mux *http.ServeMux, h *Handler, issuer *security.TokenIssuer
 
 	requireAuth := shared.RequireAuth(issuer)
 	mux.Handle("GET /api/v1/auth/me", requireAuth(http.HandlerFunc(h.Me))) // HU-04
+
+	mux.HandleFunc("POST /api/v1/auth/password-reset/request", pr.Request) // HU-05
+	mux.HandleFunc("POST /api/v1/auth/password-reset/confirm", pr.Confirm) // HU-05
 }

@@ -22,6 +22,15 @@ type Config struct {
 	BcryptCost       int
 	MaxLoginAttempts int
 	LogLevel         string
+
+	// Notificación por correo (password reset). EmailProvider: "console" | "smtp".
+	EmailProvider    string
+	SMTPHost         string
+	SMTPPort         string
+	SMTPUser         string
+	SMTPPassword     string
+	SMTPFrom         string
+	PasswordResetURL string // URL del frontend donde el usuario pega el token
 }
 
 // Load lee un archivo .env (si existe) y luego el entorno real,
@@ -38,6 +47,14 @@ func Load() Config {
 		BcryptCost:       getEnvInt("BCRYPT_COST", 12),
 		MaxLoginAttempts: getEnvInt("MAX_LOGIN_ATTEMPTS", 5),
 		LogLevel:         getEnv("LOG_LEVEL", "info"),
+
+		EmailProvider:    getEnv("EMAIL_PROVIDER", "console"),
+		SMTPHost:         getEnv("SMTP_HOST", "smtp.gmail.com"),
+		SMTPPort:         getEnv("SMTP_PORT", "587"),
+		SMTPUser:         getEnv("SMTP_USER", ""),
+		SMTPPassword:     getEnv("SMTP_PASSWORD", ""),
+		SMTPFrom:         getEnv("SMTP_FROM", ""),
+		PasswordResetURL: getEnv("PASSWORD_RESET_URL", "http://localhost:3000/reset-password"),
 	}
 }
 

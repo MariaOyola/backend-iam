@@ -84,3 +84,28 @@ func ClaimsFromContext(ctx context.Context) (*security.AccessClaims, bool) {
 	c, ok := ctx.Value(claimsCtxKey).(*security.AccessClaims)
 	return c, ok
 }
+
+// RequireFeature exige que el JWT tenga el feature indicado (con cualquier
+// scope) además de ser válido. Implementa la columna "Feature requerido"
+// del contrato (ej: IDENTITY_USER_VIEW, IDENTITY_USER_MANAGE, IDENTITY_ROLE_ASSIGN).
+// Debe montarse DESPUÉS de RequireAuth en la cadena de middlewares.
+func RequireFeature(featureCode string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			claims, ok := ClaimsFromContext(r.Context())
+			if !ok {
+				WriteError(w, http.StatusUnauthorized, "TOKEN_INVALID", "Falta autenticación")
+				return
+			}
+			for _, f := range claims.Features {
+				// f viene como "CODE:SCOPE"; comparamos solo el código.
+				if len(f) >= len(featureCode) && f[:len(featureCode)] == featureCode {
+					next.ServeHTTP(w, r)
+					return
+				}
+			}
+			WriteError(w, http.StatusForbidden, "INSUFFICIENT_PERMISSIONS", "No tiene acceso a este recurso",
+				ErrorDetail{Field: "required_feature", Issue: featureCode})
+		})
+	}
+}

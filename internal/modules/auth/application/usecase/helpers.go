@@ -22,3 +22,18 @@ func buildRefreshToken(userID, plainToken string, actx AuthContext, now time.Tim
 		CreatedAt: now,
 	}
 }
+
+// buildPasswordResetRequest construye la entidad de dominio lista para
+// persistir en session.password_reset_request (mismo patrón de hash que
+// el refresh token: nunca se guarda el valor en texto plano, DEC-003).
+func buildPasswordResetRequest(userID, plainToken string, now time.Time, ip *string) *domain.PasswordResetRequest {
+	return &domain.PasswordResetRequest{
+		ID:          uuid.NewString(),
+		UserID:      userID,
+		TokenHash:   security.HashOpaqueToken(plainToken),
+		ExpiresAt:   now.Add(passwordResetTTL),
+		IsUsed:      false,
+		RequestedAt: now,
+		IPAddress:   ip,
+	}
+}

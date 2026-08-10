@@ -52,3 +52,36 @@ func (r *RefreshTokenRepository) Revoke(ctx context.Context, tokenID string) err
 	`, tokenID, time.Now())
 	return err
 }
+
+func (r *RefreshTokenRepository) RevokeAllForUser(ctx context.Context, userID string) error {
+	_, err := r.db.ExecContext(ctx, `
+		UPDATE session.refresh_token
+		SET is_revoked = true, revoked_at = now()
+		WHERE user_id = $1 AND is_revoked = false
+	`, userID)
+	return err
+}
+
+func (r *RefreshTokenRepository) ListActiveByUser(ctx context.Context, userID string) ([]*domain.RefreshToken, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT id, user_id, token_hash, device_hint, ip_address, expires_at, is_revoked, revoked_at, created_at
+		FROM session.refresh_token
+		WHERE user_id = $1 AND is_revoked = false AND expires_at > now()
+		ORDER BY created_at DESC
+	`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []*domain.RefreshToken
+	for rows.Next() {
+		var t domain.RefreshToken
+		if err := rows.Scan(&t.ID, &t.UserID, &t.TokenHash, &t.DeviceHint, &t.IPAddress,
+			&t.ExpiresAt, &t.IsRevoked, &t.RevokedAt, &t.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, &t)
+	}
+	return out, rows.Err()
+}
